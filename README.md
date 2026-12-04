@@ -28,7 +28,7 @@ charging) in plain language.
 |---|---|
 | **Vehicles** | Toyota and Lexus, **Europe only** (Toyota Connected Services / `ctpa-oneapi`) |
 | **Powertrains** | petrol, diesel, full hybrid, plug-in hybrid, electric |
-| **Tools** | 13 read + 11 remote commands + 1 prompt ([full list](#available-tools)) |
+| **Tools** | 11 read + 11 remote commands + 1 prompt ([full list](#available-tools)) |
 | **Install** | `uvx toyota-mcp` — no clone, no build |
 | **Requires** | a MyToyota/MyLexus account **without MFA**, Python 3.11+ |
 | **Built on** | [pytoyoda](https://github.com/pytoyoda/pytoyoda), the community client for Toyota Europe |
@@ -216,13 +216,11 @@ unless the server runs with `--read-only`.
 |---|---|---|
 | `toyota_list_vehicles` / `toyota_select_vehicle` | *Which cars? Use the Yaris.* | every vehicle on the account, and which one the tools act on |
 | `toyota_get_vehicle_info` | *What car is this? Is the subscription active?* | model, year, plate, colour, first use, subscriptions, declared remote capabilities |
-| `toyota_get_energy` | *How much range is left?* | fuel %, range (km/mi), battery or an explicit "not applicable" note |
+| `toyota_get_energy` | *How much range is left? How many km on the clock?* | fuel %, range (km/mi), odometer, battery or an explicit "not applicable" note |
 | `toyota_get_charging` | *Is it charging? When is the next scheduled charge?* | plug-in battery %, charging status, EV range, time to full, schedules (PHEV / EV only) |
 | `toyota_get_status` | *Is the car locked? Did I leave the lights on?* | doors/windows/trunk/hood, lock state, lights, rear-seat reminder, overall status |
 | `toyota_get_location` | *Where is the car?* | lat/lon, address (with open data), Google Maps link |
-| `toyota_get_odometer` | *How many km on the clock?* | odometer with unit |
-| `toyota_get_last_trip` | *What did the last trip consume?* | distance, duration, consumption, EV share, hybrid mode split, start/end places |
-| `toyota_get_trips` | *This week's trips?* | individual trips, newest first (≤ 92 days back) |
+| `toyota_get_trips` | *This week's trips? What did the last trip consume?* | individual trips, newest first (≤ 92 days back; `limit=1` for the last one): distance, duration, consumption, EV share, hybrid mode split, start/end places |
 | `toyota_get_trip_summary` | *Average consumption over the last 7 days? This month's EV share?* | rolling window or calendar period (`today`, `this_week`, `this_month`, `this_year`), recomputed L/100km, EV distance & time share |
 | `toyota_get_health` | *Any alerts on the car? When was it serviced?* | warning lights, oil indicators, notifications, full service history |
 | `toyota_get_climate` | *Is the pre-heating running? What's the preset?* | remote climate state, target temperature, preset (duration, defrosters, heated seats) |
@@ -294,11 +292,11 @@ server, here is what you need:
 **What it is.** A stdio MCP server exposing one MyToyota/MyLexus Europe vehicle.
 Every tool answers with `structuredContent` matching its output schema.
 
-**Choosing a tool.** `toyota_get_energy` for fuel and range on any powertrain;
+**Choosing a tool.** `toyota_get_energy` for fuel, range and odometer on any powertrain;
 `toyota_get_charging` only for plug-in hybrids and EVs (it errors with an
 explicit "not applicable" otherwise). `toyota_get_status` for doors, windows,
 locks, lights; `toyota_get_health` for warning lights, oil indicators,
-notifications and service history. `toyota_get_trips` lists individual drives,
+notifications and service history. `toyota_get_trips` lists individual drives (`limit=1` for the last one),
 `toyota_get_trip_summary` aggregates a window or a calendar period — prefer the
 summary for averages, and pass `period` to match the figures shown in the
 MyToyota app.

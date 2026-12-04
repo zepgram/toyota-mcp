@@ -293,6 +293,7 @@ class EnergyReport(BaseModel):
     battery_note: str | None = Field(
         default=None, description="Why battery data is absent, when it is."
     )
+    odometer: Quantity | None = Field(default=None, description="Total distance on the odometer.")
     freshness: Freshness
 
     @model_validator(mode="after")
@@ -313,6 +314,7 @@ class EnergyReport(BaseModel):
             total_range=_quantity(dashboard.range_with_unit),
             battery=battery,
             battery_note=battery_note,
+            odometer=_quantity(dashboard.odometer_with_unit),
             freshness=freshness.with_vehicle_time(telemetry_reported_at(dashboard)),
         )
 
@@ -611,11 +613,6 @@ class ChargingReport(BaseModel):
         )
 
 
-class OdometerReport(BaseModel):
-    odometer: Quantity
-    freshness: Freshness
-
-
 class LocationReport(BaseModel):
     latitude: float
     longitude: float
@@ -720,17 +717,16 @@ class TripReport(BaseModel):
         )
 
 
-class LastTripReport(BaseModel):
-    trip: TripReport
-    freshness: Freshness
-
-
 class TripsReport(BaseModel):
     window_from: date
     window_to: date
     trips: list[TripReport] = Field(description="Newest first.")
     returned_count: int
     total_in_window: int = Field(description="Trips recorded in the window before applying limit.")
+    last_trip_before_window: TripReport | None = Field(
+        default=None,
+        description="Most recent trip of the last 90 days, given when the window holds none.",
+    )
     note: str | None = Field(
         default=None, description="Set when the window is empty or the list was truncated by limit."
     )

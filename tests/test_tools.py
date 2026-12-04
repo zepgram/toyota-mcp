@@ -36,9 +36,7 @@ EXPECTED_TOOLS = {
     "toyota_find_fuel_stations",
     "toyota_get_status",
     "toyota_get_energy",
-    "toyota_get_odometer",
     "toyota_get_location",
-    "toyota_get_last_trip",
     "toyota_get_trips",
     "toyota_get_trip_summary",
     "toyota_get_health",
@@ -500,8 +498,8 @@ async def test_wake_refreshes_electric_state_on_plug_in_hybrid(
     assert "/v1/global/remote/electric/realtime-status" in fake_controller_class.calls
 
 
-async def test_get_odometer(server: MCPServer) -> None:
-    result = await _call(server, "toyota_get_odometer")
+async def test_get_energy_reports_the_odometer(server: MCPServer) -> None:
+    result = await _call(server, "toyota_get_energy")
     assert not result.is_error
     assert result.structured_content["odometer"] == {"value": 30420.0, "unit": "km"}
     assert result.structured_content["freshness"]["vehicle_reported_at"] is not None
@@ -556,15 +554,17 @@ async def test_get_location_never_reported(
     assert errors.LOCATION_NEVER_REPORTED in result.content[0].text
 
 
-async def test_get_last_trip(server: MCPServer) -> None:
-    result = await _call(server, "toyota_get_last_trip")
+async def test_get_trips_limit_one_is_the_last_trip(server: MCPServer) -> None:
+    result = await _call(server, "toyota_get_trips", {"days": 30, "limit": 1})
     assert not result.is_error
     content = result.structured_content
-    assert content["trip"]["distance"]["unit"] == "km"
-    assert content["trip"]["fuel_consumed"]["unit"] == "L"
-    assert content["trip"]["ev_ratio_percent"] is not None
-    assert content["trip"]["end"]["address"] == BAN_LABEL
-    assert content["trip"]["hybrid_breakdown"]["ev"]["distance"]["unit"] == "km"
+    (trip,) = content["trips"]
+    assert trip["distance"]["unit"] == "km"
+    assert trip["fuel_consumed"]["unit"] == "L"
+    assert trip["ev_ratio_percent"] is not None
+    assert trip["end"]["address"] == BAN_LABEL
+    assert trip["hybrid_breakdown"]["ev"]["distance"]["unit"] == "km"
+    assert content["last_trip_before_window"] is None
     assert content["freshness"]["source"] == "live"
 
 
@@ -581,6 +581,24 @@ async def test_get_trips(server: MCPServer) -> None:
     assert first["end"]["address"] == BAN_LABEL
     assert first["hybrid_breakdown"]["ev"]["duration_minutes"] is not None
     assert "12 months" in content["retention_note"]
+
+
+async def test_get_trips_empty_window_falls_back_to_the_last_trip(
+    server: MCPServer, gateway: VehicleGateway, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _, freshness = await gateway.last_trip()
+
+    async def no_trips(*_: object) -> tuple[list[object], object]:
+        return [], freshness
+
+    monkeypatch.setattr(gateway, "trips", no_trips)
+    result = await _call(server, "toyota_get_trips", {"days": 1, "limit": 1})
+    assert not result.is_error
+    content = result.structured_content
+    assert content["trips"] == []
+    assert "No trips recorded" in content["note"]
+    assert content["last_trip_before_window"]["distance"]["unit"] == "km"
+    assert content["last_trip_before_window"]["end"]["address"] == BAN_LABEL
 
 
 async def test_briefing_prompt_lists_the_tools_to_call(server: MCPServer) -> None:

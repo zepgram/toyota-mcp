@@ -4,13 +4,11 @@ from typing import Annotated
 
 from mcp.server import MCPServer
 from mcp.server.mcpserver import Context
-from mcp.server.mcpserver.exceptions import ToolError
 from pydantic import Field
 
 from toyota_mcp.gateway import AppContext
 from toyota_mcp.models import (
     CalendarPeriod,
-    LastTripReport,
     TripReport,
     TripsReport,
     TripSummaryReport,
@@ -21,21 +19,6 @@ from toyota_mcp.tools.base import READ_ONLY
 
 
 def register(mcp: MCPServer) -> None:
-    @mcp.tool(title="Last trip details", annotations=READ_ONLY)
-    async def toyota_get_last_trip(ctx: Context[AppContext]) -> LastTripReport:
-        """Most recent trip: distance, duration, consumption, hybrid mode split, places.
-
-        Use for: how was the last trip? what did the last drive consume?
-        Start/end addresses need the server started with --addresses osm or fr.
-        """
-        context = ctx.request_context.lifespan_context
-        trip, freshness = await context.gateway.last_trip()
-        if trip is None:
-            raise ToolError("No trip has been recorded for this vehicle yet.")
-        report = TripReport.from_trip(trip, context.gateway.use_metric)
-        await _annotate_places([report], context.opendata, context.places)
-        return LastTripReport(trip=report, freshness=freshness)
-
     @mcp.tool(title="Recent trips", annotations=READ_ONLY)
     async def toyota_get_trips(
         ctx: Context[AppContext],
@@ -47,9 +30,13 @@ def register(mcp: MCPServer) -> None:
             int, Field(ge=1, le=50, description="Maximum number of trips to return.")
         ] = 10,
     ) -> TripsReport:
-        """Individual trips over a recent window, newest first.
+        """Individual trips over a recent window, newest first: distance, duration,
+        consumption, hybrid mode split, places.
 
-        Use for: list this week's trips, when did the car last drive?
+        Use for: list this week's trips, how was the last trip (limit=1), when did
+        the car last drive? When the window holds no trip, the most recent one of
+        the last 90 days is returned in last_trip_before_window.
+        Start/end addresses need the server started with --addresses osm or fr.
         For averages over a period, prefer toyota_get_trip_summary.
         For windows beyond 92 days, use toyota_get_trip_summary.
         """
@@ -59,7 +46,17 @@ def register(mcp: MCPServer) -> None:
         report = TripsReport.from_trips(
             trips, window_from, window_to, limit, context.gateway.use_metric, freshness
         )
-        await _annotate_places(report.trips, context.opendata, context.places)
+        if not report.trips:
+            last, _ = await context.gateway.last_trip()
+            if last is not None:
+                report.last_trip_before_window = TripReport.from_trip(
+                    last, context.gateway.use_metric
+                )
+        await _annotate_places(
+            [*report.trips, *filter(None, [report.last_trip_before_window])],
+            context.opendata,
+            context.places,
+        )
         return report
 
     @mcp.tool(title="Driving statistics over a period", annotations=READ_ONLY)

@@ -57,6 +57,7 @@ def _dashboard(**overrides: Any) -> Any:
         "fuel_level": 55,
         "fuel_range_with_unit": SimpleNamespace(value=420.0, unit="km"),
         "range_with_unit": SimpleNamespace(value=460.0, unit="km"),
+        "odometer_with_unit": SimpleNamespace(value=30420.0, unit="km"),
         "battery_level": None,
         "battery_range_with_unit": None,
         "battery_range_with_ac_with_unit": None,
@@ -74,6 +75,7 @@ def test_energy_full_hybrid_gets_explanatory_note() -> None:
     assert report.fuel_level_percent == 55
     assert report.fuel_range == Quantity(value=420.0, unit="km")
     assert report.total_range == Quantity(value=460.0, unit="km")
+    assert report.odometer == Quantity(value=30420.0, unit="km")
 
 
 def test_energy_fuel_only_note() -> None:

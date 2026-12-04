@@ -193,11 +193,6 @@ def _print_tool_table(vehicle: Vehicle[Any], options: ServerOptions) -> None:
             "telemetry not supported",
         ),
         (
-            "toyota_get_odometer",
-            dashboard is not None and dashboard.odometer_with_unit is not None,
-            "telemetry not supported",
-        ),
-        (
             "toyota_get_location",
             vehicle.location is not None and vehicle.location.latitude is not None,
             "no parked location reported yet",
@@ -210,7 +205,7 @@ def _print_tool_table(vehicle: Vehicle[Any], options: ServerOptions) -> None:
             and vehicle.electric_status.battery_level is not None,
             "no plug-in battery on this powertrain",
         ),
-        ("toyota_get_last_trip / trips / trip_summary", True, "verified on first call"),
+        ("toyota_get_trips / trip_summary", True, "verified on first call"),
         (
             "toyota_get_climate",
             climate is not None and climate.temperature is not None,

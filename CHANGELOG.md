@@ -5,6 +5,16 @@ All notable changes to this project are documented here. The format follows
 [Semantic Versioning](https://semver.org/). The package version is the git tag:
 tagging `vX.Y.Z` publishes `X.Y.Z` to PyPI and creates the GitHub release.
 
+## [0.4.0] — 2026-12-04
+
+### Changed
+- **Breaking:** two tools are folded into their neighbours, so a model has one
+  obvious tool per question instead of two overlapping ones.
+  `toyota_get_odometer` is gone: the odometer is a field of `toyota_get_energy`,
+  read from the same telemetry. `toyota_get_last_trip` is gone: call
+  `toyota_get_trips` with `limit=1`; when the window holds no trip, the most
+  recent one of the last 90 days comes back in `last_trip_before_window`.
+
 ## [0.3.5] — 2026-09-18
 
 ### Fixed
